@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private val meterHandler = Handler(Looper.getMainLooper())
     private var rxStartBytes: Long = -1L
     private var rxStartTimeMs: Long = 0L
+    private val maxSessionRxBytes = 10L * 1024L * 1024L
     private val meterTask = object : Runnable {
         override fun run() {
             updateDataUsage()
@@ -154,10 +155,20 @@ class MainActivity : Activity() {
         val averageKbps = receivedBytes * 8.0 / elapsedSeconds / 1000.0
         dataUsage.text = String.format(
             java.util.Locale.US,
-            "App data received this session: %.2f MB (average %.1f kbps)",
+            "App data received this session: %.2f MB (average %.1f kbps; limit 10 MB)",
             megabytes,
             averageKbps
         )
+        if (receivedBytes >= maxSessionRxBytes) {
+            rxStartBytes = -1L
+            stopPlayback()
+            status.text = "Stopped: 10 MB session data limit reached"
+            dataUsage.text = String.format(
+                java.util.Locale.US,
+                "Session limit reached: %.2f MB received",
+                megabytes
+            )
+        }
     }
 
     private fun stopDataUsageMeter() {

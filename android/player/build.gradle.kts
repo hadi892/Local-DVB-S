@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application") version "9.1.1"
-    id("org.jetbrains.kotlin.android") version "2.2.10"
 }
 
 android {
@@ -20,9 +19,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlinOptions {
-        jvmTarget = "21"
-    }
 }
 
 dependencies {

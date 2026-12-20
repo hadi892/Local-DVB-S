@@ -39,8 +39,10 @@ The public receiver is on-demand, one visitor at a time, requires human verifica
 
 The separate LibVLC SRT player remains available for a future authorized SRT/MPEG-TS endpoint. No stream URL, credentials, or continuous availability are assumed.
 
-## Ultra-low-bandwidth audio mode
+## Selected ultra-low-bandwidth mode: 24 kbit/s audio + video
 
-The selected design target is 16 kbit/s total traffic, audio only. See [the 16 kbit/s audio relay design](docs/LOW_BANDWIDTH_AUDIO_16K.md) and [the relay script](scripts/relay-16k-audio.sh).
+The selected design target is 24 kbit/s total traffic with both picture and sound. See [the 24 kbit/s audio/video relay design](docs/LOW_BANDWIDTH_AV_24K.md), [the relay script](scripts/relay-24k-av.sh), and [the profile](config/stream-profile-24k-av.yaml).
 
-This is a target, not a measured or enforced wire-rate cap. It requires a real MPEG-TS audio input on a remote host; the public OE6VAG HLS page has not been verified as such an input.
+The initial encoding target is H.264 video at 10 kbit/s (160x90, 2 fps) plus AAC mono audio at 10 kbit/s. This is a very poor-quality preview, not normal TV. The 24 kbit/s total is a target, not a measured or enforced wire-rate cap. It requires a real MPEG-TS input containing both audio and video on a remote host; the public OE6VAG HLS page has not been verified as such an input.
+
+The earlier 16 kbit/s audio-only design remains documented for reference.

@@ -2,6 +2,7 @@ package org.localdvbs.player
 
 import android.app.Activity
 import android.net.Uri
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -60,6 +61,17 @@ class MainActivity : Activity() {
 
         status = TextView(this).apply { text = "Stopped" }
         root.addView(status)
+
+        val liveReceiverButton = Button(this).apply {
+            text = "Open live QO-100 amateur TV receiver"
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, QO100ReceiverActivity::class.java))
+            }
+        }
+        root.addView(liveReceiverButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
 
         videoLayout = VLCVideoLayout(this)
         root.addView(videoLayout, LinearLayout.LayoutParams(

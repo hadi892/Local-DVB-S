@@ -86,6 +86,7 @@ class HlsByteBudgetProxy(
         }
     }
 
+    @Synchronized
     private fun fetchAndForward(client: java.net.Socket, source: String) {
         if (received.get() >= byteLimit) {
             triggerLimit()

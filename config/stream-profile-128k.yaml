@@ -1,0 +1,35 @@
+# Local-DVB-S ultra-low-bitrate relay profile
+# Target is the complete outgoing stream, not raw I/Q.
+profile: ultra-low-128k
+transport:
+  protocol: SRT
+  mode: caller
+  target_bitrate_kbps: 128
+  max_bitrate_kbps: 128
+  pause_stops_transmission: true
+  reconnect: true
+
+transcode:
+  video:
+    codec: H.264
+    profile: baseline
+    bitrate_kbps: 96
+    resolution: 160x90
+    frame_rate: 10
+    keyframe_interval_seconds: 2
+  audio:
+    codec: AAC-LC
+    bitrate_kbps: 24
+    channels: 1
+    sample_rate_hz: 24000
+
+mux:
+  container: MPEG-TS
+  overhead_budget_kbps: 8
+
+notes:
+  - This is a proposed relay/transcode profile, not a DVB-S modulation setting.
+  - 128 kbps is extremely low; image quality and motion detail will be poor.
+  - Actual mux and transport overhead must be measured; encoder rates may need lowering to keep the total at or below 128 kbps.
+  - The remote side still needs a real DVB-S/S2 RF receiver and decoder.
+  - No I/Q samples are sent to the tablet in this architecture.

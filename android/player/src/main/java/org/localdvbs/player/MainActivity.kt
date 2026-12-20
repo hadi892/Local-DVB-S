@@ -229,16 +229,20 @@ class MainActivity : Activity() {
                     val start = line.indexOf("BANDWIDTH=") + 10
                     line.substring(start).takeWhile { it.isDigit() }.toLongOrNull()
                 }
+                val hasVariants = manifest.contains("#EXT-X-STREAM-INF:")
+                val eligibleVariantBps = bandwidths.filter { it <= maxDeclaredHlsBitrateBps }.minOrNull()
+                val selectedPeakBps = if (hasVariants) eligibleVariantBps else bandwidths.maxOrNull()
                 val resolutions = lines.filter { it.contains("RESOLUTION=") }.mapNotNull { line ->
                     val start = line.indexOf("RESOLUTION=") + 11
                     line.substring(start).takeWhile { it.isDigit() || it == 'x' }.takeIf { it.contains("x") }
                 }.distinct()
                 val audioDeclared = lines.any { it.startsWith("#EXT-X-MEDIA:") && it.contains("TYPE=AUDIO") }
                 val hasSegments = manifest.contains("#EXTINF:")
-                val hasVariants = manifest.contains("#EXT-X-STREAM-INF:")
                 val summary = buildString {
                     append("Playlist OK; read " + bytes.size + " bytes. ")
-                    if (bandwidths.isNotEmpty()) append("Declared peak variant: " + (bandwidths.maxOrNull()!! / 1000) + " kbps. ")
+                    if (hasVariants && selectedPeakBps != null) append("Lowest variant within 16 kbps: " + selectedPeakBps + " bps. ")
+                    else if (hasVariants && bandwidths.isNotEmpty()) append("Lowest declared variant: " + (bandwidths.minOrNull()!!) + " bps; none meet 16 kbps. ")
+                    else if (bandwidths.isNotEmpty()) append("Declared bandwidth: " + bandwidths.maxOrNull() + " bps. ")
                     else append("No BANDWIDTH value published. ")
                     if (resolutions.isNotEmpty()) append("Resolution: " + resolutions.joinToString() + ". ")
                     if (audioDeclared) append("Separate audio rendition declared. ")
@@ -248,7 +252,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     inspectedHlsUrl = url
-                    inspectedHlsPeakBps = bandwidths.maxOrNull()
+                    inspectedHlsPeakBps = selectedPeakBps
                     inspectedHlsSimpleMedia = hasSegments && !hasVariants
                     status.text = summary + if (inspectedHlsPeakBps != null && inspectedHlsPeakBps!! <= maxDeclaredHlsBitrateBps) {
                         " 16 kbps gate: PASS."

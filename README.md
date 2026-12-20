@@ -29,3 +29,9 @@ A public QO-100 SRT candidate and its limitations are documented in [QO-100 publ
 ## Tablet data-usage meter
 
 The Android player now displays an approximate per-session received-data counter using Android `TrafficStats` for the app UID, with an average receive rate. It is app-wide traffic, not a per-stream packet counter, and may be unavailable on some devices. This is intended to measure actual tablet-side usage during a session; it does not cap traffic or guarantee a 16 kbit/s stream. The meter change has been committed but the APK has not yet been built or device-tested.
+
+## Public low-data source investigation
+
+The source assessment now records an additional public QO-100 HLS playlist candidate (`http://78.111.199.61/stream.m3u8`) found on the GU6EFB page. Its bitrate, audio/video contents and current availability remain unverified; it is not claimed to be a 16 kbit/s feed. See [the low-data source assessment](docs/LOW_DATA_SOURCE_ASSESSMENT.md).
+
+The Android player also has a best-effort tablet-wide received-byte session guard that stops playback at 10 MiB. It includes other tablet traffic during the session and does not block background traffic from other apps. This change is committed but not yet build/device tested.

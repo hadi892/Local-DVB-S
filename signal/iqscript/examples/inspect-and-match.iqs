@@ -1,0 +1,8 @@
+# IQScript example
+# Use a raw complex I/Q file in interleaved signed 16-bit little-endian format.
+IQ.OPEN "capture.cs16" FORMAT cs16le
+IQ.INSPECT
+
+# Optional: correlate against a known pilot sequence.
+# pilot.txt contains one pair "I Q" per line.
+IQ.MATCH "pilot.txt" MIN_VALID 32 MIN_SCORE 0.75

@@ -74,6 +74,18 @@ class MainActivity : Activity() {
         controls.addView(stopButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(controls)
 
+        val hlsCandidateButton = Button(this).apply {
+            text = "Load public QO-100 HLS candidate"
+            setOnClickListener {
+                urlInput.setText("http://78.111.199.61/stream.m3u8")
+                status.text = "Candidate loaded; bitrate and availability are unverified. Press Play only if you accept possible data use."
+            }
+        }
+        root.addView(hlsCandidateButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
         status = TextView(this).apply { text = "Stopped" }
         root.addView(status)
 
@@ -134,7 +146,7 @@ class MainActivity : Activity() {
         rxStartBytes = TrafficStats.getTotalRxBytes()
         rxStartTimeMs = SystemClock.elapsedRealtime()
         if (rxStartBytes >= 0L) {
-            dataUsage.text = "App data received this session: 0.00 MB"
+            dataUsage.text = "Tablet data received since playback started: 0.00 MB"
             meterHandler.postDelayed(meterTask, 2000L)
         } else {
             dataUsage.text = "Tablet traffic counter unavailable on this device"
@@ -143,9 +155,9 @@ class MainActivity : Activity() {
 
     private fun updateDataUsage() {
         if (rxStartBytes < 0L) return
-        val currentBytes = TrafficStats.getUidRxBytes(Process.myUid())
+        val currentBytes = TrafficStats.getTotalRxBytes()
         if (currentBytes < 0L) {
-            dataUsage.text = "App data counter unavailable on this device"
+            dataUsage.text = "Tablet traffic counter unavailable on this device"
             return
         }
         val receivedBytes = (currentBytes - rxStartBytes).coerceAtLeast(0L)

@@ -44,10 +44,11 @@ class MainActivity : Activity() {
     private var inspectedHlsPeakBps: Long? = null
     private val maxDeclaredHlsBitrateBps = 16_000L
     private val maxSessionRxBytes = 10L * 1024L * 1024L
+    private val meterPollIntervalMs = 500L
     private val meterTask = object : Runnable {
         override fun run() {
             updateDataUsage()
-            meterHandler.postDelayed(this, 2000L)
+            meterHandler.postDelayed(this, meterPollIntervalMs)
         }
     }
 
@@ -104,7 +105,7 @@ class MainActivity : Activity() {
         root.addView(status)
 
         dataUsage = TextView(this).apply {
-            text = "Tablet-wide data received since playback started: not started"
+            text = "App data received since playback started: not started"
         }
         root.addView(dataUsage)
 
@@ -229,10 +230,11 @@ class MainActivity : Activity() {
                 media.addOption(":network-caching=250")
                 player.media = media
                 media.release()
+                // Begin accounting before LibVLC opens the stream.
+                startDataUsageMeter()
                 player.play()
             }
-            status.text = "Connecting to SRT stream…"
-            startDataUsageMeter()
+            status.text = "Connecting to stream…"
         } catch (e: Exception) {
             status.text = "Unable to start: ${e.message ?: "player error"}"
             stopPlayback()
@@ -241,19 +243,19 @@ class MainActivity : Activity() {
 
     private fun startDataUsageMeter() {
         meterHandler.removeCallbacks(meterTask)
-        rxStartBytes = TrafficStats.getTotalRxBytes()
+        rxStartBytes = TrafficStats.getUidRxBytes(android.os.Process.myUid())
         rxStartTimeMs = SystemClock.elapsedRealtime()
         if (rxStartBytes >= 0L) {
-            dataUsage.text = "Tablet data received since playback started: 0.00 MB"
-            meterHandler.postDelayed(meterTask, 2000L)
+            dataUsage.text = "App data received since playback started: 0.00 MB"
+            meterHandler.postDelayed(meterTask, meterPollIntervalMs)
         } else {
-            dataUsage.text = "Tablet traffic counter unavailable on this device"
+            dataUsage.text = "App traffic counter unavailable on this device"
         }
     }
 
     private fun updateDataUsage() {
         if (rxStartBytes < 0L) return
-        val currentBytes = TrafficStats.getTotalRxBytes()
+        val currentBytes = TrafficStats.getUidRxBytes(android.os.Process.myUid())
         if (currentBytes < 0L) {
             dataUsage.text = "Tablet traffic counter unavailable on this device"
             return
@@ -264,17 +266,17 @@ class MainActivity : Activity() {
         val averageKbps = receivedBytes * 8.0 / elapsedSeconds / 1000.0
         dataUsage.text = String.format(
             java.util.Locale.US,
-            "Tablet-wide received: %.2f MB (average %.1f kbps; stop threshold 10 MiB)",
+            "This app received: %.2f MB (average %.1f kbps; stop threshold 10 MiB)",
             megabytes,
             averageKbps
         )
         if (receivedBytes >= maxSessionRxBytes) {
             rxStartBytes = -1L
             stopPlayback()
-            status.text = "Stopped: 10 MB session data limit reached"
+            status.text = "Stopped: 10 MiB app-data limit reached"
             dataUsage.text = String.format(
                 java.util.Locale.US,
-                "Session limit reached: %.2f MB received",
+                "Session limit reached: %.2f MB received by this app",
                 megabytes
             )
         }

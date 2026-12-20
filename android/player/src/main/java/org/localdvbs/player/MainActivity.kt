@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private var libVlc: LibVLC? = null
     private var mediaPlayer: MediaPlayer? = null
     private var hlsProxy: HlsByteBudgetProxy? = null
+    private val localApiServer = LocalControlServer()
     private lateinit var videoLayout: VLCVideoLayout
     private lateinit var urlInput: EditText
     private lateinit var status: TextView
@@ -127,10 +128,52 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
         ))
 
+        val localApiButton = Button(this).apply {
+            text = "Check local API (127.0.0.1:5000)"
+            setOnClickListener { checkLocalApi() }
+        }
+        root.addView(localApiButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
         setContentView(root)
+        val apiStarted = localApiServer.start()
+        status.text = if (apiStarted) {
+            "Local API ready: http://127.0.0.1:5000/health"
+        } else {
+            "Local API failed: port 5000 may already be in use."
+        }
 
         playButton.setOnClickListener { startPlayback(urlInput.text.toString().trim()) }
         stopButton.setOnClickListener { stopPlayback() }
+    }
+
+    private fun checkLocalApi() {
+        status.text = "Checking local API…"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("http://127.0.0.1:5000/health").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 1500
+                    readTimeout = 1500
+                    requestMethod = "GET"
+                }
+                val code = connection.responseCode
+                val response = connection.inputStream.bufferedReader().use { it.readText() }
+                runOnUiThread {
+                    status.text = if (code == 200 && response.contains("\\"status\\":\\"ready\\"")) {
+                        "Local API connected: HTTP 200. Live TV input is not connected yet."
+                    } else {
+                        "Local API responded with HTTP $code."
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Local API connection failed: ${e.message ?: "connection error"}" }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     /** Fetches only the playlist, never media segments. */
@@ -348,6 +391,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopPlayback()
+        localApiServer.stop()
         super.onDestroy()
     }
 }

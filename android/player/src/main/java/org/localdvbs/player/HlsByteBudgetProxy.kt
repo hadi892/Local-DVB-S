@@ -129,7 +129,7 @@ class HlsByteBudgetProxy(
                     for (index in lines.indices) {
                         val line = lines[index].trim()
                         if (!line.startsWith("#EXT-X-STREAM-INF:")) continue
-                        val bandwidth = Regex("""(?:^|,)BANDWIDTH=(\\d+)""").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                        val bandwidth = Regex("""(?:^|,)BANDWIDTH=(\d+)""").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: continue
                         val variantLine = lines.drop(index + 1).firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }?.trim() ?: continue
                         variants.add(bandwidth to URL(URL(source), variantLine).toString())
                     }

@@ -25,3 +25,7 @@ This is an extremely poor-quality preview, not normal television. At a perfectly
 The earlier [24 kbit/s A/V profile](docs/LOW_BANDWIDTH_AV_24K.md) and [16 kbit/s audio-only profile](docs/LOW_BANDWIDTH_AUDIO_16K.md) remain available for comparison.
 
 A public QO-100 SRT candidate and its limitations are documented in [QO-100 public SRT candidate](docs/QO100-PUBLIC-SRT-CANDIDATE.md). The [real live-input acceptance requirements](docs/REAL-LIVE-INPUT-REQUIREMENTS.md) must be satisfied before claiming live reception.
+
+## Tablet data-usage meter
+
+The Android player now displays an approximate per-session received-data counter using Android `TrafficStats` for the app UID, with an average receive rate. It is app-wide traffic, not a per-stream packet counter, and may be unavailable on some devices. This is intended to measure actual tablet-side usage during a session; it does not cap traffic or guarantee a 16 kbit/s stream. The meter change has been committed but the APK has not yet been built or device-tested.

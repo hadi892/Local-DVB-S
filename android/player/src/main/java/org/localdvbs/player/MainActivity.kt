@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.Process
 import android.net.TrafficStats
 import android.os.SystemClock
 import android.view.Gravity
@@ -79,7 +78,7 @@ class MainActivity : Activity() {
         root.addView(status)
 
         dataUsage = TextView(this).apply {
-            text = "App data received this session: not started"
+            text = "Tablet data received since playback started: not started"
         }
         root.addView(dataUsage)
 
@@ -132,13 +131,13 @@ class MainActivity : Activity() {
 
     private fun startDataUsageMeter() {
         meterHandler.removeCallbacks(meterTask)
-        rxStartBytes = TrafficStats.getUidRxBytes(Process.myUid())
+        rxStartBytes = TrafficStats.getTotalRxBytes()
         rxStartTimeMs = SystemClock.elapsedRealtime()
         if (rxStartBytes >= 0L) {
             dataUsage.text = "App data received this session: 0.00 MB"
             meterHandler.postDelayed(meterTask, 2000L)
         } else {
-            dataUsage.text = "App data counter unavailable on this device"
+            dataUsage.text = "Tablet traffic counter unavailable on this device"
         }
     }
 

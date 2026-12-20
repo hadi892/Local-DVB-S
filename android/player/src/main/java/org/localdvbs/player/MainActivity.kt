@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     private var rxStartTimeMs: Long = 0L
     private var inspectedHlsUrl: String? = null
     private var inspectedHlsPeakBps: Long? = null
+    private var inspectedHlsSimpleMedia: Boolean = false
     private val maxDeclaredHlsBitrateBps = 16_000L
     private val maxSessionRxBytes = 10L * 1024L * 1024L
     private val meterPollIntervalMs = 500L
@@ -190,16 +191,20 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     inspectedHlsUrl = url
                     inspectedHlsPeakBps = bandwidths.maxOrNull()
+                    inspectedHlsSimpleMedia = hasSegments && !hasVariants
                     status.text = summary + if (inspectedHlsPeakBps != null && inspectedHlsPeakBps!! <= maxDeclaredHlsBitrateBps) {
                         " 16 kbps gate: PASS."
+                    } else if (inspectedHlsPeakBps == null && inspectedHlsSimpleMedia) {
+                        " Declared bitrate unknown; strict 10 MiB byte budget will apply, but 16 kbps rate is not verified."
                     } else {
-                        " 16 kbps gate: BLOCKED; missing or above-limit declared bitrate."
+                        " 16 kbps gate: BLOCKED; missing or above-limit declared bitrate, or unsupported playlist type."
                     }
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     inspectedHlsUrl = null
                     inspectedHlsPeakBps = null
+                    inspectedHlsSimpleMedia = false
                     status.text = "Playlist check failed: " + (e.message ?: "network error") + ". No media segments were downloaded."
                 }
             } finally {
@@ -216,7 +221,7 @@ class MainActivity : Activity() {
         val isHttpStream = url.startsWith("http://") || url.startsWith("https://")
         if (isHttpStream) {
             val checkedBps = inspectedHlsPeakBps
-            if (inspectedHlsUrl != url || checkedBps == null || checkedBps > maxDeclaredHlsBitrateBps) {
+            if (inspectedHlsUrl != url || (checkedBps != null && checkedBps > maxDeclaredHlsBitrateBps) || (checkedBps == null && !inspectedHlsSimpleMedia)) {
                 status.text = "Playback blocked: inspect this exact HLS URL first; it must declare a peak bitrate at or below 16 kbps. No stream was started."
                 return
             }
@@ -236,7 +241,7 @@ class MainActivity : Activity() {
                         status.text = "HLS proxy stopped: $message"
                     }
                 )
-                hlsProxy!!.start(url)
+                hlsProxy!!.start(url).also { meterHandler.removeCallbacks(meterTask); meterHandler.post(meterTask) }
             } else url
             val options = arrayListOf("--network-caching=250", "--live-caching=250")
             libVlc = LibVLC(this, options)
@@ -274,7 +279,16 @@ class MainActivity : Activity() {
     }
 
     private fun updateDataUsage() {
-        if (rxStartBytes < 0L) return
+        if (rxStartBytes < 0L) {
+            val proxy = hlsProxy ?: return
+            val bytes = proxy.bytesReceived()
+            dataUsage.text = String.format(
+                java.util.Locale.US,
+                "HLS upstream body: %.2f MB / 10 MiB",
+                bytes / 1_000_000.0
+            )
+            return
+        }
         val currentBytes = TrafficStats.getUidRxBytes(android.os.Process.myUid())
         if (currentBytes < 0L) {
             dataUsage.text = "Tablet traffic counter unavailable on this device"

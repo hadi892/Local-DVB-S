@@ -1,0 +1,30 @@
+# 16 kbit/s ultra-low-bandwidth audio-only relay
+# This is a target profile, not a guaranteed wire-rate cap.
+profile: audio-only-16k
+transport:
+  protocol: SRT
+  mode: caller
+  target_total_bitrate_kbps: 16
+  pause_stops_transmission: true
+  reconnect: false
+
+transcode:
+  video:
+    enabled: false
+  audio:
+    codec: AAC-LC
+    bitrate_kbps: 8
+    channels: 1
+    sample_rate_hz: 16000
+
+budget:
+  target_total_kbps: 16
+  audio_kbps: 8
+  mux_and_network_overhead_budget_kbps: 8
+
+notes:
+  - Audio only; no video frames are transmitted.
+  - The remote host must receive a real, authorized MPEG-TS containing audio.
+  - Actual SRT/IP wire rate must be measured; this profile does not enforce a hard 16 kbit/s ceiling.
+  - If overhead exceeds the budget, reduce audio bitrate or use a more efficient transport/codec supported by both ends.
+  - The public OE6VAG WebView page cannot be transcoded by this script unless its stream is separately exposed as an authorized input.

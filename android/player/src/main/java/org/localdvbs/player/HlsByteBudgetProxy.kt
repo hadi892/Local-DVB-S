@@ -109,7 +109,7 @@ class HlsByteBudgetProxy(
                 connection.contentType?.contains("mpegurl", true) == true
             if (isPlaylist) {
                 val bytes = readBounded(connection.inputStream, 65536)
-                account(bytes.size.toLong()) || return
+                if (!account(bytes.size.toLong())) return
                 val text = bytes.toString(Charsets.UTF_8)
                 val rewritten = rewriteMediaPlaylist(text, source)
                 val body = rewritten.toByteArray(Charsets.UTF_8)

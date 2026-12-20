@@ -45,4 +45,4 @@ The selected design target is 24 kbit/s total traffic with both picture and soun
 
 The initial encoding target is H.264 video at 10 kbit/s (160x90, 2 fps) plus AAC mono audio at 10 kbit/s. This is a very poor-quality preview, not normal TV. The 24 kbit/s total is a target, not a measured or enforced wire-rate cap. It requires a real MPEG-TS input containing both audio and video on a remote host; the public OE6VAG HLS page has not been verified as such an input.
 
-The earlier 16 kbit/s audio-only design remains documented for reference.
+The earlier 16 kbit/s audio-only design remains documented for reference.\n\nBefore connecting any source, follow [the real live-input acceptance requirements](docs/REAL-LIVE-INPUT-REQUIREMENTS.md). No live MPEG-TS endpoint or remote relay host is currently verified.

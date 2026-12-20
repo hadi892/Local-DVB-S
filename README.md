@@ -38,3 +38,9 @@ This is a real remote RF reception chain (QO-100 → LNB → MiniTiouner Pro TS2
 The public receiver is on-demand, one visitor at a time, requires human verification, warms up for about 90 seconds, and has a 60-minute maximum session. Live content depends on amateur stations being active.
 
 The separate LibVLC SRT player remains available for a future authorized SRT/MPEG-TS endpoint. No stream URL, credentials, or continuous availability are assumed.
+
+## Ultra-low-bandwidth audio mode
+
+The selected design target is 16 kbit/s total traffic, audio only. See [the 16 kbit/s audio relay design](docs/LOW_BANDWIDTH_AUDIO_16K.md) and [the relay script](scripts/relay-16k-audio.sh).
+
+This is a target, not a measured or enforced wire-rate cap. It requires a real MPEG-TS audio input on a remote host; the public OE6VAG HLS page has not been verified as such an input.

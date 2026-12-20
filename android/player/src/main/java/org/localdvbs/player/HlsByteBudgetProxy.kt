@@ -123,6 +123,24 @@ class HlsByteBudgetProxy(
                     return
                 }
                 val text = bytes.toString(Charsets.UTF_8)
+                if (text.contains("#EXT-X-STREAM-INF:")) {
+                    val lines = text.lines()
+                    val variants = mutableListOf<Pair<Long, String>>()
+                    for (index in lines.indices) {
+                        val line = lines[index].trim()
+                        if (!line.startsWith("#EXT-X-STREAM-INF:")) continue
+                        val bandwidth = Regex("""(?:^|,)BANDWIDTH=(\\d+)""").find(line)?.groupValues?.get(1)?.toLongOrNull() ?: continue
+                        val variantLine = lines.drop(index + 1).firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }?.trim() ?: continue
+                        variants.add(bandwidth to URL(URL(source), variantLine).toString())
+                    }
+                    val selected = variants.filter { it.first <= 16_000L }.minByOrNull { it.first }
+                    if (selected == null) {
+                        respond(client, 415, "No Low-Bitrate Variant", "No HLS variant declares BANDWIDTH at or below 16000 bps. Playback was not started.")
+                        return
+                    }
+                    fetchAndForward(client, selected.second)
+                    return
+                }
                 val rewritten = rewriteMediaPlaylist(text, source)
                 val body = rewritten.toByteArray(Charsets.UTF_8)
                 val out = client.getOutputStream()

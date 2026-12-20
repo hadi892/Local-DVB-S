@@ -90,7 +90,7 @@ class MainActivity : Activity() {
         root.addView(status)
 
         dataUsage = TextView(this).apply {
-            text = "Tablet data received since playback started: not started"
+            text = "Tablet-wide data received since playback started: not started"
         }
         root.addView(dataUsage)
 
@@ -166,7 +166,7 @@ class MainActivity : Activity() {
         val averageKbps = receivedBytes * 8.0 / elapsedSeconds / 1000.0
         dataUsage.text = String.format(
             java.util.Locale.US,
-            "App data received this session: %.2f MB (average %.1f kbps; limit 10 MB)",
+            "Tablet-wide received: %.2f MB (average %.1f kbps; stop threshold 10 MiB)",
             megabytes,
             averageKbps
         )

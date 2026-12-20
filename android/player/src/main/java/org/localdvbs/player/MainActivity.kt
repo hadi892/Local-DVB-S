@@ -33,6 +33,7 @@ import org.videolan.libvlc.util.VLCVideoLayout
 class MainActivity : Activity() {
     private var libVlc: LibVLC? = null
     private var mediaPlayer: MediaPlayer? = null
+    private var hlsProxy: HlsByteBudgetProxy? = null
     private lateinit var videoLayout: VLCVideoLayout
     private lateinit var urlInput: EditText
     private lateinit var status: TextView
@@ -222,11 +223,26 @@ class MainActivity : Activity() {
         }
         stopPlayback()
         try {
+            val playUrl = if (isHttpStream) {
+                hlsProxy = HlsByteBudgetProxy(
+                    maxSessionRxBytes,
+                    onLimitReached = {
+                        stopPlayback()
+                        status.text = "Stopped: exact HLS upstream byte budget reached (10 MiB)"
+                        dataUsage.text = "HLS proxy received exactly 10 MiB upstream; segment transfer was cut off."
+                    },
+                    onError = { message ->
+                        stopPlayback()
+                        status.text = "HLS proxy stopped: $message"
+                    }
+                )
+                hlsProxy!!.start(url)
+            } else url
             val options = arrayListOf("--network-caching=250", "--live-caching=250")
             libVlc = LibVLC(this, options)
             mediaPlayer = MediaPlayer(libVlc).also { player ->
                 player.attachViews(videoLayout, null, false, false)
-                val media = Media(libVlc, Uri.parse(url))
+                val media = Media(libVlc, Uri.parse(playUrl))
                 media.addOption(":network-caching=250")
                 player.media = media
                 media.release()
@@ -289,6 +305,8 @@ class MainActivity : Activity() {
     }
 
     private fun stopPlayback() {
+        hlsProxy?.stop()
+        hlsProxy = null
         stopDataUsageMeter()
         mediaPlayer?.let { player ->
             try {

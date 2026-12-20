@@ -1,0 +1,29 @@
+# Local-DVB-S
+
+An offline-first software project for DVB-S signal-chain research and Android playback.
+
+## Scope
+
+This repository separates three distinct stages:
+
+1. DVB-S baseband generation and decoding — software implementation of DVB-S framing, coding, modulation, and receiver processing.
+2. I/Q transport — an adapter interface for complex-sample streaming from a compatible source, including a RadioServer client.
+3. Android playback — a separate Android-facing layer for MPEG-TS audio/video playback.
+
+## Important physical limitation
+
+Software can generate and process I/Q samples, but it cannot receive live Ku-band satellite RF by itself. Live reception requires a physical RF antenna/front-end, frequency conversion, and digitization. A software test source is not a real satellite signal.
+
+## Development status
+
+This repository is being initialized. DVB-S and DVB-S2 support will be documented separately and only claimed when implemented and validated. DVB-S2 requires its own LDPC/BCH and physical-layer framing implementation; DVB-S support must not be presented as DVB-S2.
+
+## Planned architecture
+
+- internal/dvbs/ — DVB-S baseband primitives and tests.
+- internal/iq/ — I/Q source interfaces and adapters.
+- android/ — Android playback integration (planned).
+
+## Build and validation
+
+Build instructions and conformance tests will be added with the first verified implementation. No synthetic I/Q or prerecorded samples will be described as live RF reception.

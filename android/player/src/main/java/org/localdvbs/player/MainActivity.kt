@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.net.TrafficStats
+import java.net.HttpURLConnection
+import java.net.URL
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
@@ -86,6 +88,15 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
+        val inspectButton = Button(this).apply {
+            text = "Inspect HLS playlist (manifest only)"
+            setOnClickListener { inspectHlsManifest(urlInput.text.toString().trim()) }
+        }
+        root.addView(inspectButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
         status = TextView(this).apply { text = "Stopped" }
         root.addView(status)
 
@@ -114,6 +125,70 @@ class MainActivity : Activity() {
 
         playButton.setOnClickListener { startPlayback(urlInput.text.toString().trim()) }
         stopButton.setOnClickListener { stopPlayback() }
+    }
+
+    /** Fetches only the playlist, never media segments. */
+    private fun inspectHlsManifest(url: String) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            status.text = "Manifest check requires an HTTP(S) .m3u8 URL"
+            return
+        }
+        status.text = "Checking playlist only (maximum 64 KiB)…"
+        Thread {
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 4000
+                    readTimeout = 4000
+                    instanceFollowRedirects = true
+                    setRequestProperty("Range", "bytes=0-65535")
+                }
+                val code = connection.responseCode
+                if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                val bytes = connection.inputStream.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(4096)
+                    var total = 0
+                    while (total < 65536) {
+                        val count = input.read(buffer, 0, minOf(buffer.size, 65536 - total))
+                        if (count <= 0) break
+                        out.write(buffer, 0, count)
+                        total += count
+                    }
+                    out.toByteArray()
+                }
+                val manifest = bytes.toString(Charsets.UTF_8)
+                if (!manifest.trimStart().startsWith("#EXTM3U")) throw IllegalStateException("Response is not an HLS playlist")
+                val lines = manifest.lines()
+                val bandwidths = lines.filter { it.contains("BANDWIDTH=") }.mapNotNull { line ->
+                    val start = line.indexOf("BANDWIDTH=") + 10
+                    line.substring(start).takeWhile { it.isDigit() }.toLongOrNull()
+                }
+                val resolutions = lines.filter { it.contains("RESOLUTION=") }.mapNotNull { line ->
+                    val start = line.indexOf("RESOLUTION=") + 11
+                    line.substring(start).takeWhile { it.isDigit() || it == 'x' }.takeIf { it.contains("x") }
+                }.distinct()
+                val audioDeclared = lines.any { it.startsWith("#EXT-X-MEDIA:") && it.contains("TYPE=AUDIO") }
+                val hasSegments = manifest.contains("#EXTINF:")
+                val hasVariants = manifest.contains("#EXT-X-STREAM-INF:")
+                val summary = buildString {
+                    append("Playlist OK; read " + bytes.size + " bytes. ")
+                    if (bandwidths.isNotEmpty()) append("Declared peak variant: " + (bandwidths.maxOrNull()!! / 1000) + " kbps. ")
+                    else append("No BANDWIDTH value published. ")
+                    if (resolutions.isNotEmpty()) append("Resolution: " + resolutions.joinToString() + ". ")
+                    if (audioDeclared) append("Separate audio rendition declared. ")
+                    else append("Separate audio rendition not declared (audio may be muxed in TS). ")
+                    append(if (hasVariants) "Master playlist." else if (hasSegments) "Media playlist; actual bitrate not established." else "Playlist type unclear.")
+                    append(" Media segments were NOT downloaded.")
+                }
+                runOnUiThread { status.text = summary }
+            } catch (e: Exception) {
+                runOnUiThread { status.text = "Playlist check failed: " + (e.message ?: "network error") + ". No media segments were downloaded." }
+            } finally {
+                connection?.disconnect()
+            }
+        }.start()
     }
 
     private fun startPlayback(url: String) {

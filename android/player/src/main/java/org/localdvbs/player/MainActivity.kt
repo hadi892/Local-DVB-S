@@ -95,6 +95,21 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
+        val dwEnglishButton = Button(this).apply {
+            text = "Load DW English live HLS (inspect only)"
+            setOnClickListener {
+                urlInput.setText("https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8")
+                inspectedHlsUrl = null
+                inspectedHlsPeakBps = null
+                inspectedHlsSimpleMedia = false
+                status.text = "DW English HLS URL loaded. Inspect playlist first; playback remains blocked unless the 16 kbps limit is verified."
+            }
+        }
+        root.addView(dwEnglishButton, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
         val inspectButton = Button(this).apply {
             text = "Inspect HLS playlist (manifest only)"
             setOnClickListener { inspectHlsManifest(urlInput.text.toString().trim()) }

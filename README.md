@@ -4,45 +4,24 @@ An offline-first software project for DVB-S signal-chain research and Android pl
 
 ## Scope
 
-This repository separates three distinct stages:
-
-1. DVB-S baseband generation and decoding — software implementation of DVB-S framing, coding, modulation, and receiver processing.
-2. I/Q transport — an adapter interface for complex-sample streaming from a compatible source, including a RadioServer client.
-3. Android playback — a separate Android-facing layer for MPEG-TS audio/video playback.
+This repository separates DVB-S baseband processing, I/Q adapters, and Android audio/video playback.
 
 ## Important physical limitation
 
-Software can generate and process I/Q samples, but it cannot receive live Ku-band satellite RF by itself. Live reception requires a physical RF antenna/front-end, frequency conversion, and digitization. A software test source is not a real satellite signal.
+Software alone cannot receive live Ku-band satellite RF. Live reception requires an RF antenna/front-end, frequency conversion, and digitization. A local Node.js server cannot replace that hardware.
 
-## Development status
+## Android local Node.js service
 
-This repository is being initialized. DVB-S and DVB-S2 support will be documented separately and only claimed when implemented and validated. DVB-S2 requires its own LDPC/BCH and physical-layer framing implementation; DVB-S support must not be presented as DVB-S2.
+The Android companion service scaffold is in [android/node-server](android/node-server/README.md). Its intended loopback endpoints are `http://127.0.0.1:5000/health` and `/api/status`. The current native Kotlin app does not yet embed a Node.js runtime, so the server file is not yet launched by the APK.
 
-## Planned architecture
+## Ultra-low-bandwidth audio + video
 
-- internal/dvbs/ — DVB-S baseband primitives and tests.
-- internal/iq/ — I/Q source interfaces and adapters.
-- android/ — Android playback integration (planned).
+The most aggressive profile currently documented is [16 kbit/s audio + video](docs/LOW_BANDWIDTH_AV_16K.md), with [profile](config/stream-profile-16k-av.yaml) and [FFmpeg relay template](scripts/relay-16k-av.sh). It targets H.264 at 96x54 and 1 fps (4 kbit/s) plus mono AAC at 8 kbit/s, reserving 4 kbit/s for overhead.
 
-## Build and validation
+This is an extremely poor-quality preview, not normal television. At a perfectly constant 16 kbit/s, usage is about 7.2 MB/hour or 5.184 GB for 30 days of continuous playback. Real traffic can be higher.
 
-Build instructions and conformance tests will be added with the first verified implementation. No synthetic I/Q or prerecorded samples will be described as live RF reception.
+**Critical:** the stream must be transcoded before it reaches the tablet. Downloading a high-bitrate source to the tablet and transcoding locally does not reduce tablet internet use. The relay template needs a permitted real MPEG-TS source, an upstream host running FFmpeg, and a reachable authorized SRT destination. None of those end-to-end components is currently verified or running.
 
-## Live amateur-TV receiver integration
+The earlier [24 kbit/s A/V profile](docs/LOW_BANDWIDTH_AV_24K.md) and [16 kbit/s audio-only profile](docs/LOW_BANDWIDTH_AUDIO_16K.md) remain available for comparison.
 
-The Android player includes an in-app entry point to the public OE6VAG QO-100 DATV receiver:
-https://oe6vag.net/qo100/receiver.html
-
-This is a real remote RF reception chain (QO-100 → LNB → MiniTiouner Pro TS2 → Longmynd → MPEG-TS → H.264/AAC HLS → HTTPS → Android WebView). The user starts a receiver session and selects an active DATV carrier in the receiver page. It is not a conventional satellite-TV service and it is not a raw MPEG-TS endpoint exposed to this app.
-
-The public receiver is on-demand, one visitor at a time, requires human verification, warms up for about 90 seconds, and has a 60-minute maximum session. Live content depends on amateur stations being active.
-
-The separate LibVLC SRT player remains available for a future authorized SRT/MPEG-TS endpoint. No stream URL, credentials, or continuous availability are assumed.
-
-## Selected ultra-low-bandwidth mode: 24 kbit/s audio + video
-
-The selected design target is 24 kbit/s total traffic with both picture and sound. See [the 24 kbit/s audio/video relay design](docs/LOW_BANDWIDTH_AV_24K.md), [the relay script](scripts/relay-24k-av.sh), and [the profile](config/stream-profile-24k-av.yaml).
-
-The initial encoding target is H.264 video at 10 kbit/s (160x90, 2 fps) plus AAC mono audio at 10 kbit/s. This is a very poor-quality preview, not normal TV. The 24 kbit/s total is a target, not a measured or enforced wire-rate cap. It requires a real MPEG-TS input containing both audio and video on a remote host; the public OE6VAG HLS page has not been verified as such an input.
-
-The earlier 16 kbit/s audio-only design remains documented for reference.\n\nA researched but not yet tested public QO-100 SRT candidate is documented in [QO-100 public SRT candidate](docs/QO100-PUBLIC-SRT-CANDIDATE.md). The free-host deployment blueprint is in [FREE-RELAY-HOST-DEPLOYMENT.md](docs/FREE-RELAY-HOST-DEPLOYMENT.md). It is a shared receiver with short control slots; its source bitrate is not 24 kbit/s, and a remote relay is still required.\n\nBefore connecting any source, follow [the real live-input acceptance requirements](docs/REAL-LIVE-INPUT-REQUIREMENTS.md). No live MPEG-TS endpoint or remote relay host is currently verified.
+A public QO-100 SRT candidate and its limitations are documented in [QO-100 public SRT candidate](docs/QO100-PUBLIC-SRT-CANDIDATE.md). The [real live-input acceptance requirements](docs/REAL-LIVE-INPUT-REQUIREMENTS.md) must be satisfied before claiming live reception.

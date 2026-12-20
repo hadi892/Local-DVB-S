@@ -27,3 +27,14 @@ This repository is being initialized. DVB-S and DVB-S2 support will be documente
 ## Build and validation
 
 Build instructions and conformance tests will be added with the first verified implementation. No synthetic I/Q or prerecorded samples will be described as live RF reception.
+
+## Live amateur-TV receiver integration
+
+The Android player includes an in-app entry point to the public OE6VAG QO-100 DATV receiver:
+https://oe6vag.net/qo100/receiver.html
+
+This is a real remote RF reception chain (QO-100 → LNB → MiniTiouner Pro TS2 → Longmynd → MPEG-TS → H.264/AAC HLS → HTTPS → Android WebView). The user starts a receiver session and selects an active DATV carrier in the receiver page. It is not a conventional satellite-TV service and it is not a raw MPEG-TS endpoint exposed to this app.
+
+The public receiver is on-demand, one visitor at a time, requires human verification, warms up for about 90 seconds, and has a 60-minute maximum session. Live content depends on amateur stations being active.
+
+The separate LibVLC SRT player remains available for a future authorized SRT/MPEG-TS endpoint. No stream URL, credentials, or continuous availability are assumed.

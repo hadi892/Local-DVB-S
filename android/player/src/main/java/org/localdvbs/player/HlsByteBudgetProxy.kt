@@ -108,8 +108,19 @@ class HlsByteBudgetProxy(
             val isPlaylist = source.substringBefore("?").substringAfterLast("/").endsWith(".m3u8", true) ||
                 connection.contentType?.contains("mpegurl", true) == true
             if (isPlaylist) {
-                val bytes = readBounded(connection.inputStream, 65536)
+                val remainingBudget = byteLimit - received.get()
+                if (remainingBudget <= 0L) {
+                    triggerLimit()
+                    respond(client, 429, "Budget Reached", "Session data budget reached")
+                    return
+                }
+                val manifestReadLimit = minOf(65536L, remainingBudget).toInt()
+                val bytes = readBounded(connection.inputStream, manifestReadLimit)
                 if (!account(bytes.size.toLong())) return
+                if (manifestReadLimit < 65536 && bytes.size >= manifestReadLimit) {
+                    triggerLimit()
+                    return
+                }
                 val text = bytes.toString(Charsets.UTF_8)
                 val rewritten = rewriteMediaPlaylist(text, source)
                 val body = rewritten.toByteArray(Charsets.UTF_8)

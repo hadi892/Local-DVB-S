@@ -63,3 +63,9 @@ Other public QO-100 options:
 ## Android tablet-wide session guard
 
 The Android player now uses `TrafficStats.getTotalRxBytes()` as a best-effort estimate of all received bytes across the tablet interfaces from the start of playback. It stops playback when the session delta reaches 10 MiB. This is broader than an app-UID counter, but it is not a strict mobile-plan quota: other apps' traffic is included, counters may be unavailable/reset, and the change is not yet build/device tested. The 10 MiB guard only stops this app's playback; it cannot stop other apps' background data.
+
+## Next validation step — manifest-only probe
+
+The published candidate `http://78.111.199.61/stream.m3u8` could not be independently retrieved by the research browser during the 2026-12-20 follow-up. Its current availability, advertised bandwidth, resolution, and audio declaration therefore remain unverified. Do not start playback solely on the assumption that it meets the 16 kbps target.
+
+The safe next app-side check is an HTTP(S) manifest-only request with short connect/read timeouts and a strict response-byte ceiling. Parse only HLS playlist metadata (such as `BANDWIDTH`, `RESOLUTION`, audio rendition declarations, and segment references); do not fetch media segments during inspection. A manifest's advertised bandwidth is not proof of actual sustained bitrate. The app's current 10 MiB guard is based on device-wide received traffic, not app-only traffic, so unrelated background downloads can affect the reading and trigger the stop.

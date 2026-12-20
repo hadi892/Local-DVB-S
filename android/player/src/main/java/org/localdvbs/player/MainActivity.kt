@@ -4,6 +4,11 @@ import android.app.Activity
 import android.net.Uri
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.net.TrafficStats
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.Button
@@ -30,6 +35,16 @@ class MainActivity : Activity() {
     private lateinit var videoLayout: VLCVideoLayout
     private lateinit var urlInput: EditText
     private lateinit var status: TextView
+    private lateinit var dataUsage: TextView
+    private val meterHandler = Handler(Looper.getMainLooper())
+    private var rxStartBytes: Long = -1L
+    private var rxStartTimeMs: Long = 0L
+    private val meterTask = object : Runnable {
+        override fun run() {
+            updateDataUsage()
+            meterHandler.postDelayed(this, 2000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,6 +76,11 @@ class MainActivity : Activity() {
 
         status = TextView(this).apply { text = "Stopped" }
         root.addView(status)
+
+        dataUsage = TextView(this).apply {
+            text = "App data received this session: not started"
+        }
+        root.addView(dataUsage)
 
         val liveReceiverButton = Button(this).apply {
             text = "Open live QO-100 amateur TV receiver"
@@ -102,13 +122,52 @@ class MainActivity : Activity() {
                 player.play()
             }
             status.text = "Connecting to SRT stream…"
+            startDataUsageMeter()
         } catch (e: Exception) {
             status.text = "Unable to start: ${e.message ?: "player error"}"
             stopPlayback()
         }
     }
 
+    private fun startDataUsageMeter() {
+        meterHandler.removeCallbacks(meterTask)
+        rxStartBytes = TrafficStats.getUidRxBytes(Process.myUid())
+        rxStartTimeMs = SystemClock.elapsedRealtime()
+        if (rxStartBytes >= 0L) {
+            dataUsage.text = "App data received this session: 0.00 MB"
+            meterHandler.postDelayed(meterTask, 2000L)
+        } else {
+            dataUsage.text = "App data counter unavailable on this device"
+        }
+    }
+
+    private fun updateDataUsage() {
+        if (rxStartBytes < 0L) return
+        val currentBytes = TrafficStats.getUidRxBytes(Process.myUid())
+        if (currentBytes < 0L) {
+            dataUsage.text = "App data counter unavailable on this device"
+            return
+        }
+        val receivedBytes = (currentBytes - rxStartBytes).coerceAtLeast(0L)
+        val elapsedSeconds = ((SystemClock.elapsedRealtime() - rxStartTimeMs).coerceAtLeast(1L)) / 1000.0
+        val megabytes = receivedBytes / 1_000_000.0
+        val averageKbps = receivedBytes * 8.0 / elapsedSeconds / 1000.0
+        dataUsage.text = String.format(
+            java.util.Locale.US,
+            "App data received this session: %.2f MB (average %.1f kbps)",
+            megabytes,
+            averageKbps
+        )
+    }
+
+    private fun stopDataUsageMeter() {
+        meterHandler.removeCallbacks(meterTask)
+        updateDataUsage()
+        rxStartBytes = -1L
+    }
+
     private fun stopPlayback() {
+        stopDataUsageMeter()
         mediaPlayer?.let { player ->
             try {
                 player.stop()

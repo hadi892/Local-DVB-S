@@ -1,0 +1,39 @@
+# 16 kbit/s ultra-low-bandwidth audio + video relay
+# Design target, not a hard cap on complete network wire rate.
+profile: audio-video-16k
+transport:
+  protocol: SRT
+  mode: caller
+  target_total_bitrate_kbps: 16
+  pause_stops_transmission: true
+  reconnect: false
+
+transcode:
+  video:
+    enabled: true
+    codec: H.264
+    profile: baseline
+    bitrate_kbps: 4
+    resolution: 96x54
+    frame_rate: 1
+    keyframe_interval_seconds: 10
+  audio:
+    enabled: true
+    codec: AAC-LC
+    bitrate_kbps: 8
+    channels: 1
+    sample_rate_hz: 12000
+
+budget:
+  target_total_kbps: 16
+  video_kbps: 4
+  audio_kbps: 8
+  mux_and_network_overhead_budget_kbps: 4
+
+notes:
+  - This is an extremely low-quality audio/video preview, not normal television.
+  - The 16 kbit/s figure is an encoder-and-overhead budget, not a guaranteed wire-rate ceiling.
+  - The real authorized MPEG-TS source must contain both video and audio.
+  - Transcoding must happen before data reaches the tablet; transcoding after downloading a high-bitrate source does not save tablet data.
+  - The Android localhost Node.js service is control-only and does not perform RF reception or transcoding.
+  - Measure actual SRT/IP traffic and adjust the profile if overhead exceeds budget.

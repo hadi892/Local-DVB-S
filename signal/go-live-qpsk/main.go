@@ -86,8 +86,11 @@ func run(in io.Reader, out io.Writer) error {
 				q := float32(1/math.Sqrt2)
 				if b0 != 0 { i = -i }
 				if b1 != 0 { q = -q }
-				history[pos] = complexSample{I:i, Q:q}
 				for phase := 0; phase < sps; phase++ {
+					// Upsample by sps (zero insertion), then run the RRC FIR.
+					var impulse complexSample
+					if phase == 0 { impulse = complexSample{I:i, Q:q} }
+					history[pos] = impulse
 					var oi, oq float64
 					for k, tap := range filter {
 						idx := (pos-k+len(history)) % len(history)
@@ -95,11 +98,8 @@ func run(in io.Reader, out io.Writer) error {
 						oq += float64(history[idx].Q) * tap
 					}
 					if e := writeSample(writer, complexSample{I:float32(oi), Q:float32(oq)}); e != nil { return e }
-					// Emit one interpolated sample per phase; pulse shaping history is
-					// advanced once per symbol, so samples are held between phases.
-					if phase == 0 { /* next phase uses the same symbol/filter state */ }
+					pos = (pos+1)%len(history)
 				}
-				pos = (pos+1)%len(history)
 				symbols++
 			}
 			bytesIn++

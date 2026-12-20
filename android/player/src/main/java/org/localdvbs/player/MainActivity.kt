@@ -40,6 +40,9 @@ class MainActivity : Activity() {
     private val meterHandler = Handler(Looper.getMainLooper())
     private var rxStartBytes: Long = -1L
     private var rxStartTimeMs: Long = 0L
+    private var inspectedHlsUrl: String? = null
+    private var inspectedHlsPeakBps: Long? = null
+    private val maxDeclaredHlsBitrateBps = 16_000L
     private val maxSessionRxBytes = 10L * 1024L * 1024L
     private val meterTask = object : Runnable {
         override fun run() {
@@ -182,9 +185,21 @@ class MainActivity : Activity() {
                     append(if (hasVariants) "Master playlist." else if (hasSegments) "Media playlist; actual bitrate not established." else "Playlist type unclear.")
                     append(" Media segments were NOT downloaded.")
                 }
-                runOnUiThread { status.text = summary }
+                runOnUiThread {
+                    inspectedHlsUrl = url
+                    inspectedHlsPeakBps = bandwidths.maxOrNull()
+                    status.text = summary + if (inspectedHlsPeakBps != null && inspectedHlsPeakBps!! <= maxDeclaredHlsBitrateBps) {
+                        " 16 kbps gate: PASS."
+                    } else {
+                        " 16 kbps gate: BLOCKED; missing or above-limit declared bitrate."
+                    }
+                }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "Playlist check failed: " + (e.message ?: "network error") + ". No media segments were downloaded." }
+                runOnUiThread {
+                    inspectedHlsUrl = null
+                    inspectedHlsPeakBps = null
+                    status.text = "Playlist check failed: " + (e.message ?: "network error") + ". No media segments were downloaded."
+                }
             } finally {
                 connection?.disconnect()
             }
@@ -195,6 +210,14 @@ class MainActivity : Activity() {
         if (url.isBlank()) {
             status.text = "Enter an SRT URL"
             return
+        }
+        val isHttpStream = url.startsWith("http://") || url.startsWith("https://")
+        if (isHttpStream) {
+            val checkedBps = inspectedHlsPeakBps
+            if (inspectedHlsUrl != url || checkedBps == null || checkedBps > maxDeclaredHlsBitrateBps) {
+                status.text = "Playback blocked: inspect this exact HLS URL first; it must declare a peak bitrate at or below 16 kbps. No stream was started."
+                return
+            }
         }
         stopPlayback()
         try {

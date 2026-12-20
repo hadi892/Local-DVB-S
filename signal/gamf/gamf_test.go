@@ -1,6 +1,6 @@
 package gamf
 
-import "testing"
+import ("testing"; "math")
 
 func TestDetectKnownPilot(t *testing.T) {
 	ref := []complex64{1 + 1i, 1 - 1i, -1 + 1i, -1 - 1i}
@@ -16,7 +16,7 @@ func TestDetectKnownPilot(t *testing.T) {
 
 func TestDetectMarksErasureAsNotFullyAccepted(t *testing.T) {
 	ref := []complex64{1, 1, 1, 1}
-	input := []complex64{1, 1, complex(float32(0.0/0.0), 0), 1}
+	input := []complex64{1, 1, complex(float32(math.NaN()), 0), 1}
 	got, ok := Detect(input, Config{Templates: [][]complex64{ref}, MinValid: 3, MinScore: 0.5})
 	if !ok {
 		t.Fatal("expected partial correlation")

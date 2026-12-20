@@ -247,7 +247,11 @@ class MainActivity : Activity() {
                 player.media = media
                 media.release()
                 // Begin accounting before LibVLC opens the stream.
-                startDataUsageMeter()
+                if (isHttpStream) {
+                    dataUsage.text = "HLS upstream bytes: 0.00 MB / 10 MiB hard body limit"
+                } else {
+                    startDataUsageMeter()
+                }
                 player.play()
             }
             status.text = "Connecting to stream…"

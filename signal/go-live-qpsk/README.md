@@ -14,7 +14,7 @@ cat capture.ts | go run ./signal/go-live-qpsk > live.iqf32
 
 For a live source, connect a real MPEG-TS producer to stdin. Keep diagnostics (stderr) separate from the binary I/Q output (stdout).
 
-Each QPSK symbol carries two input bits. The output uses four samples per symbol, so the raw output rate is 16 bytes per input byte (four complex samples, 8 bytes each, for every two input bits). This is an intermediate baseband format, not a network-efficient transport.
+Each QPSK symbol carries two input bits. The output uses four samples per symbol, so the raw output rate is 128 bytes per input byte (four QPSK symbols per byte × four complex samples per symbol × 8 bytes per complex sample). This is an intermediate baseband format, not a network-efficient transport.
 
 ## Important limits
 

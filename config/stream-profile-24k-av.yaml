@@ -1,0 +1,39 @@
+# 24 kbit/s ultra-low-bandwidth audio + video relay
+# Design target only; the complete SRT/IP wire rate is not hard-capped here.
+profile: audio-video-24k
+transport:
+  protocol: SRT
+  mode: caller
+  target_total_bitrate_kbps: 24
+  pause_stops_transmission: true
+  reconnect: false
+
+transcode:
+  video:
+    enabled: true
+    codec: H.264
+    profile: baseline
+    bitrate_kbps: 10
+    resolution: 160x90
+    frame_rate: 2
+    keyframe_interval_seconds: 5
+  audio:
+    enabled: true
+    codec: AAC-LC
+    bitrate_kbps: 10
+    channels: 1
+    sample_rate_hz: 16000
+
+budget:
+  target_total_kbps: 24
+  video_kbps: 10
+  audio_kbps: 10
+  mux_and_network_overhead_budget_kbps: 4
+
+notes:
+  - Both picture and sound are enabled, but quality is extremely limited.
+  - 160x90 at 2 fps is a low-motion preview, not normal television quality.
+  - The remote host must receive a real, authorized MPEG-TS containing both video and audio.
+  - Actual MPEG-TS/SRT/IP wire rate must be measured; this profile does not enforce a hard 24 kbit/s ceiling.
+  - Reduce video/audio bitrates or use a transport with measured overhead if the total exceeds the target.
+  - The public OE6VAG WebView page is not verified as a directly accessible MPEG-TS input.

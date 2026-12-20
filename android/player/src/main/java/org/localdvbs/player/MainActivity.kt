@@ -1,0 +1,124 @@
+package org.localdvbs.player
+
+import android.app.Activity
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import org.videolan.libvlc.LibVLC
+import org.videolan.libvlc.Media
+import org.videolan.libvlc.MediaPlayer
+import org.videolan.libvlc.util.VLCVideoLayout
+
+/**
+ * Minimal SRT/MPEG-TS playback activity.
+ *
+ * The remote FFmpeg relay should connect as SRT caller to this tablet's
+ * reachable listener endpoint, e.g. srt://TABLET_LAN_IP:9000?mode=listener.
+ *
+ * This app only plays an already-decoded MPEG-TS stream. It is not a
+ * satellite tuner or DVB-S/S2 demodulator.
+ */
+class MainActivity : Activity() {
+    private var libVlc: LibVLC? = null
+    private var mediaPlayer: MediaPlayer? = null
+    private lateinit var videoLayout: VLCVideoLayout
+    private lateinit var urlInput: EditText
+    private lateinit var status: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 12, 12, 12)
+        }
+
+        urlInput = EditText(this).apply {
+            hint = "srt://:9000?mode=listener&latency=120"
+            setSingleLine(true)
+            setText("srt://:9000?mode=listener&latency=120")
+        }
+        root.addView(urlInput, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val playButton = Button(this).apply { text = "Listen / Play" }
+        val stopButton = Button(this).apply { text = "Stop" }
+        controls.addView(playButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        controls.addView(stopButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        root.addView(controls)
+
+        status = TextView(this).apply { text = "Stopped" }
+        root.addView(status)
+
+        videoLayout = VLCVideoLayout(this)
+        root.addView(videoLayout, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        setContentView(root)
+
+        playButton.setOnClickListener { startPlayback(urlInput.text.toString().trim()) }
+        stopButton.setOnClickListener { stopPlayback() }
+    }
+
+    private fun startPlayback(url: String) {
+        if (url.isBlank()) {
+            status.text = "Enter an SRT URL"
+            return
+        }
+        stopPlayback()
+        try {
+            val options = arrayListOf("--network-caching=250", "--live-caching=250")
+            libVlc = LibVLC(this, options)
+            mediaPlayer = MediaPlayer(libVlc).also { player ->
+                player.attachViews(videoLayout, null, false, false)
+                val media = Media(libVlc, Uri.parse(url))
+                media.addOption(":network-caching=250")
+                mediaPlayer?.media = media
+                media.release()
+                player.play()
+            }
+            status.text = "Connecting to SRT stream…"
+        } catch (e: Exception) {
+            status.text = "Unable to start: ${e.message ?: "player error"}"
+            stopPlayback()
+        }
+    }
+
+    private fun stopPlayback() {
+        mediaPlayer?.let { player ->
+            try {
+                player.stop()
+                player.detachViews()
+                player.release()
+            } catch (_: Exception) {
+                // Release is best-effort during shutdown.
+            }
+        }
+        mediaPlayer = null
+        libVlc?.release()
+        libVlc = null
+        if (::status.isInitialized) status.text = "Stopped"
+    }
+
+    override fun onStop() {
+        stopPlayback()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        stopPlayback()
+        super.onDestroy()
+    }
+}

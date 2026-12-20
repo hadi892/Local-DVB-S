@@ -85,7 +85,7 @@ class MainActivity : Activity() {
                 player.attachViews(videoLayout, null, false, false)
                 val media = Media(libVlc, Uri.parse(url))
                 media.addOption(":network-caching=250")
-                mediaPlayer?.media = media
+                player.media = media
                 media.release()
                 player.play()
             }

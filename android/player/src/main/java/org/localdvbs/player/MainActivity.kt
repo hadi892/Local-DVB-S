@@ -162,7 +162,7 @@ class MainActivity : Activity() {
                 val code = connection.responseCode
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
                 runOnUiThread {
-                    status.text = if (code == 200 && response.contains("\\"status\\":\\"ready\\"")) {
+                    status.text = if (code == 200 && response.contains("\"status\":\"ready\"")) {
                         "Local API connected: HTTP 200. Live TV input is not connected yet."
                     } else {
                         "Local API responded with HTTP $code."

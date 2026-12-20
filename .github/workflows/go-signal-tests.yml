@@ -1,0 +1,25 @@
+name: Go signal DSP tests
+
+on:
+  push:
+    paths:
+      - "signal/**"
+      - "go.mod"
+      - ".github/workflows/go-signal-tests.yml"
+  pull_request:
+    paths:
+      - "signal/**"
+      - "go.mod"
+      - ".github/workflows/go-signal-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+      - name: Test signal processing packages
+        run: go test ./signal/...

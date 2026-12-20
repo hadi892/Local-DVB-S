@@ -47,7 +47,7 @@ func Detect(samples []complex64, cfg Config) (Detection, bool) {
 	if cfg.MinCoverage <= 0 { cfg.MinCoverage = 1 }
 	if cfg.MinCoverage > 1 { cfg.MinCoverage = 1 }
 	steps := cfg.FrequencySteps
-	if cfg.FrequencyOffsetRange <= 0 { steps = 1 } else if steps < 3 { steps =  nine() }
+	if cfg.FrequencyOffsetRange <= 0 { steps = 1 } else if steps < 3 { steps = 9 }
 	if steps%2 == 0 { steps++ }
 
 	for ti, tmpl := range cfg.Templates {
